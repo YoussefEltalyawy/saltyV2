@@ -1,3 +1,6 @@
+import { parseLinkType } from '~/lib/metaobjectLink';
+import type { MetaobjectLinkType } from '~/lib/metaobjectLink';
+
 export const ANNOUNCEMENT_METAOBJECTS_QUERY = `#graphql
   query AnnouncementMetaobjects($country: CountryCode, $language: LanguageCode)
     @inContext(country: $country, language: $language) {
@@ -26,6 +29,7 @@ export type AnnouncementItem = {
   id: string;
   message: string;
   linkLabel?: string;
+  linkType: MetaobjectLinkType;
   collectionHandle?: string;
   collectionTitle?: string;
   backgroundColor?: string;
@@ -58,6 +62,7 @@ export function parseAnnouncementMetaobjects(data: any): AnnouncementItem[] {
         id: node?.id,
         message: byKey.message?.value?.trim() || '',
         linkLabel: byKey.link_label?.value?.trim() || undefined,
+        linkType: parseLinkType(byKey.link_type?.value),
         collectionHandle:
           byKey.collection?.reference?.handle || undefined,
         collectionTitle:

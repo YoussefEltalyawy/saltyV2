@@ -8,6 +8,7 @@ import { LoadingOverlay } from './LoadingOverlay';
 import { useFetcher, NavLink } from 'react-router';
 import type { FeaturedCollectionFragment } from 'storefrontapi.generated';
 import type { HeroContent, HeroSlideContent } from '~/lib/graphql/hero';
+import { resolveMetaobjectLink } from '~/lib/metaobjectLink';
 
 function HeroSlideItem({
   slide,
@@ -104,7 +105,7 @@ function HeroSlideItem({
     return () => ctx.revert();
   }, [isHeaderVisible, isActive]);
 
-  const ctaLink = slide?.ctaCollectionHandle ? `/collections/${slide.ctaCollectionHandle}` : '/collections/s25-collection';
+  const ctaLink = resolveMetaobjectLink(slide?.ctaLinkType, slide?.ctaCollectionHandle) ?? '/collections/s25-collection';
   const textColor = slide?.textColor || 'white';
 
   return (
@@ -233,6 +234,7 @@ function HeroSlideItem({
     </div>
   );
 }
+
 
 // Arrow icon component
 function ArrowIcon({ direction }: { direction: 'left' | 'right' }) {
@@ -539,5 +541,3 @@ export function HeroSection({ hero }: { hero?: HeroContent }) {
     </section>
   );
 }
-
-

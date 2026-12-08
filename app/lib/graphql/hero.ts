@@ -1,3 +1,6 @@
+import { parseLinkType } from '~/lib/metaobjectLink';
+import type { MetaobjectLinkType } from '~/lib/metaobjectLink';
+
 export const HERO_METAOBJECT_QUERY = `#graphql
   query HeroMetaobject($handle: String!, $country: CountryCode, $language: LanguageCode)
     @inContext(country: $country, language: $language) {
@@ -56,6 +59,7 @@ export type HeroSlideContent = {
   desktopImageUrl?: string;
   headline?: string;
   ctaText?: string;
+  ctaLinkType?: MetaobjectLinkType;
   ctaCollectionHandle?: string;
   textColor?: string;
   sortOrder?: number;
@@ -93,6 +97,7 @@ function parseFields(fields: any[]): HeroSlideContent {
 
   const headline = byKey.headline?.value || undefined;
   const ctaText = byKey.cta_text?.value || undefined;
+  const ctaLinkType = parseLinkType(byKey.cta_link_type?.value);
   const ctaCollectionHandle = byKey.cta_collection?.reference?.handle || undefined;
   const textColor = byKey.hero_text_color?.value || undefined;
 
@@ -109,6 +114,7 @@ function parseFields(fields: any[]): HeroSlideContent {
     desktopImageUrl,
     headline,
     ctaText,
+    ctaLinkType,
     ctaCollectionHandle,
     textColor,
     sortOrder,
