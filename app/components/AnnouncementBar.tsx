@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router';
 import { useHeaderAnimation } from '~/components/HeaderAnimationContext';
 import type { AnnouncementItem } from '~/lib/graphql/announcement';
+import { resolveMetaobjectLink } from '~/lib/metaobjectLink';
 
 const ROTATE_EVERY_MS = 5000;
 // Must match the --out durations in app.css so the outgoing message
@@ -102,9 +103,7 @@ export function AnnouncementBar({
     prevIndex !== null && prevIndex !== index
       ? items[prevIndex % items.length]
       : null;
-  const linkTo = item.collectionHandle
-    ? `/collections/${item.collectionHandle}`
-    : null;
+  const linkTo = resolveMetaobjectLink(item.linkType, item.collectionHandle);
 
   const renderMessage = (entry: AnnouncementItem) => (
     <>
@@ -130,7 +129,7 @@ export function AnnouncementBar({
         <NavLink
           to={linkTo}
           className="announcement-bar-link"
-          aria-label={`${item.message}${item.linkLabel ? ` — ${item.linkLabel}` : ''}${item.collectionTitle ? ` (${item.collectionTitle})` : ''}`}
+          aria-label={`${item.message}${item.linkLabel ? ` — ${item.linkLabel}` : ''}${item.linkType === 'bundles' ? ' (Bundles)' : item.collectionTitle ? ` (${item.collectionTitle})` : ''}`}
         >
           <span className="announcement-stack">
             {prevItem ? (
