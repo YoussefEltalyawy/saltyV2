@@ -28,6 +28,10 @@ import { NewsletterPopup } from '~/components/NewsletterPopup';
 import { NewsletterPopupProvider } from '~/components/NewsletterPopupContext';
 import { useNewsletterPopup } from '~/hooks/useNewsletterPopup';
 import { MetaPixel } from '~/components/MetaPixel';
+import {
+  MicrosoftClarity,
+  ClarityAnalytics,
+} from '~/components/MicrosoftClarity';
 import { ShopifyAnalyticsCookies } from '~/components/ShopifyAnalyticsCookies';
 import { normalizeCheckoutDomain } from '~/lib/checkoutDomain';
 
@@ -106,6 +110,10 @@ export async function loader(args: LoaderFunctionArgs) {
       (env as any).META_PIXEL_ID ||
       (env as any).PUBLIC_META_PIXEL_ID ||
       '1269815641476314',
+    clarityProjectId:
+      env.PUBLIC_CLARITY_PROJECT_ID ||
+      (env as any).CLARITY_PROJECT_ID ||
+      'zpf82jleq8',
     shop: getShopAnalytics({
       storefront,
       publicStorefrontId: env.PUBLIC_STOREFRONT_ID,
@@ -335,6 +343,8 @@ export function Layout({ children }: { children?: React.ReactNode }) {
       <body>
         {/* Meta Pixel */}
         <MetaPixel pixelId={metaPixelId} nonce={nonce} />
+        {/* Microsoft Clarity */}
+        <MicrosoftClarity projectId={data.clarityProjectId} nonce={nonce} />
         <NewsletterPopupProvider
           openPopup={openNewsletterPopup}
           closePopup={closeNewsletterPopup}
@@ -357,6 +367,7 @@ export function Layout({ children }: { children?: React.ReactNode }) {
                     scopes to a domain the browser rejects on custom domains
                     and preview environments. */}
                 <ShopifyAnalyticsCookies />
+                <ClarityAnalytics projectId={data.clarityProjectId} />
                 <PageLayout {...data}>{children}</PageLayout>
               </Analytics.Provider>
             ) : (

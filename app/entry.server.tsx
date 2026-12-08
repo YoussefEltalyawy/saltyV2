@@ -30,6 +30,8 @@ export default async function handleRequest(
       'https://*.facebook.net',
       'https://www.facebook.com',
       'https://*.facebook.com',
+      'https://www.clarity.ms',
+      'https://*.clarity.ms',
       'http://localhost:*',
     ],
     imgSrc: [
@@ -45,6 +47,8 @@ export default async function handleRequest(
       'https://www.facebook.com',
       'https://*.facebook.com',
       'https://*.fbcdn.net',
+      'https://*.clarity.ms',
+      'https://c.bing.com',
     ],
     connectSrc: [
       "'self'",
@@ -63,6 +67,8 @@ export default async function handleRequest(
       'https://*.fbcdn.net',
       'https://*.run.app',
       'https://*.on.aws',
+      'https://*.clarity.ms',
+      'https://c.bing.com',
     ],
     // Meta Pixel falls back to a form POST inside an iframe when the event
     // payload is too large for an image GET. Without frame-src the iframe
