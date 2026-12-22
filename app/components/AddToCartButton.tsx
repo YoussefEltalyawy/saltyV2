@@ -1,8 +1,34 @@
 import { type FetcherWithComponents } from 'react-router';
 import { CartForm, type OptimisticCartLineInput } from '@shopify/hydrogen';
-import { trackPixelEvent, generateEventId } from '~/components/MetaPixel';
-import { toMetaContentId } from '~/lib/meta';
-import { useRef } from 'react';
+import { generateEventId } from '~/components/MetaPixel';
+import { trackEvent } from '~/lib/trackEvent';
+import type { AddedToCart } from '~/lib/addedToCart';
+import { getMarketingConsent } from '~/lib/marketingConsent';
+import { useEffect, useRef, type MutableRefObject } from 'react';
+
+type PendingAdd = { eventId: string; previousData: unknown };
+
+/** Reports AddToCart once Shopify confirms the items are in the cart. */
+function AddToCartTracker({
+  fetcher,
+  pending,
+}: {
+  fetcher: FetcherWithComponents<any>;
+  pending: MutableRefObject<PendingAdd | null>;
+}) {
+  const { state, data } = fetcher;
+
+  useEffect(() => {
+    const add = pending.current;
+    if (state === 'submitting' || !add || data === add.previousData) return;
+    pending.current = null;
+
+    const added: AddedToCart | undefined = data?.analytics?.addedToCart;
+    if (added) trackEvent('AddToCart', added, add.eventId);
+  }, [state, data, pending]);
+
+  return null;
+}
 
 export function AddToCartButton({
   analytics,
@@ -20,6 +46,7 @@ export function AddToCartButton({
   discountCode?: string;
 }) {
   const analyticsInputRef = useRef<HTMLInputElement>(null);
+  const pending = useRef<PendingAdd | null>(null);
   return (
     <CartForm
       route="/cart"
@@ -31,6 +58,7 @@ export function AddToCartButton({
 
         return (
           <>
+            <AddToCartTracker fetcher={fetcher} pending={pending} />
             <input
               name="analytics"
               type="hidden"
@@ -40,37 +68,18 @@ export function AddToCartButton({
             <button
               type="submit"
               onClick={() => {
-                const first = lines?.[0] as any;
-                const merchandiseId: string | undefined = first?.merchandiseId;
-                const mappedId = toMetaContentId(merchandiseId);
-                const quantity: number | undefined = first?.quantity;
-                const price = first?.selectedVariant?.price ?? first?.price;
-                const value =
-                  price?.amount != null ? Number(price.amount) : undefined;
-                const currency: string | undefined = price?.currencyCode;
+                // Shared with the server-side event, so Meta counts the pair
+                // once. Left out when the visitor declined marketing.
                 const eventId = generateEventId();
-                if (analyticsInputRef.current) {
-                  try {
-                    analyticsInputRef.current.value = JSON.stringify({
-                      event_id: eventId,
-                    });
-                  } catch {
-                    // ignore
-                  }
+                if (
+                  analyticsInputRef.current &&
+                  getMarketingConsent() !== false
+                ) {
+                  analyticsInputRef.current.value = JSON.stringify({
+                    event_id: eventId,
+                  });
                 }
-                trackPixelEvent(
-                  'AddToCart',
-                  {
-                    content_type: 'product',
-                    content_ids: mappedId ? [mappedId] : undefined,
-                    contents: mappedId
-                      ? [{ id: mappedId, quantity: quantity || 1 }]
-                      : undefined,
-                    value,
-                    currency,
-                  },
-                  eventId,
-                );
+                pending.current = { eventId, previousData: fetcher.data };
                 onClick?.();
               }}
               disabled={disabled ?? isSubmitting}

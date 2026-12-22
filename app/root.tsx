@@ -32,7 +32,7 @@ import {
   MicrosoftClarity,
   ClarityAnalytics,
 } from '~/components/MicrosoftClarity';
-import { ShopifyAnalyticsCookies } from '~/components/ShopifyAnalyticsCookies';
+import { TikTokPixel } from '~/components/TikTokPixel';
 import { normalizeCheckoutDomain } from '~/lib/checkoutDomain';
 
 export type RootLoader = typeof loader;
@@ -107,13 +107,14 @@ export async function loader(args: LoaderFunctionArgs) {
     publicStoreDomain: env.PUBLIC_STORE_DOMAIN,
     // Keep the browser pixel and the server-side CAPI on the same pixel ID.
     metaPixelId:
-      (env as any).META_PIXEL_ID ||
-      (env as any).PUBLIC_META_PIXEL_ID ||
+      env.META_PIXEL_ID ||
+      env.PUBLIC_META_PIXEL_ID ||
       '1269815641476314',
     clarityProjectId:
       env.PUBLIC_CLARITY_PROJECT_ID ||
       (env as any).CLARITY_PROJECT_ID ||
       'zpf82jleq8',
+    tiktokPixelId: env.PUBLIC_TIKTOK_PIXEL_ID || 'DCJK1JJC77U9TUFG0GQG',
     shop: getShopAnalytics({
       storefront,
       publicStorefrontId: env.PUBLIC_STOREFRONT_ID,
@@ -315,6 +316,10 @@ export function Layout({ children }: { children?: React.ReactNode }) {
 
   const isLocked = data.isLockedServer;
   const metaPixelId = String(data?.metaPixelId ?? '').replace(/[^0-9]/g, '');
+  const tiktokPixelId = String(data?.tiktokPixelId ?? '').replace(
+    /[^A-Z0-9]/gi,
+    '',
+  );
 
   return (
     <html lang="en">
@@ -345,6 +350,8 @@ export function Layout({ children }: { children?: React.ReactNode }) {
         <MetaPixel pixelId={metaPixelId} nonce={nonce} />
         {/* Microsoft Clarity */}
         <MicrosoftClarity projectId={data.clarityProjectId} nonce={nonce} />
+        {/* TikTok Pixel */}
+        <TikTokPixel pixelId={tiktokPixelId} nonce={nonce} />
         <NewsletterPopupProvider
           openPopup={openNewsletterPopup}
           closePopup={closeNewsletterPopup}
@@ -363,10 +370,6 @@ export function Layout({ children }: { children?: React.ReactNode }) {
                 shop={data.shop}
                 consent={data.consent}
               >
-                {/* Restores the Shopify visitor/visit cookies that Hydrogen
-                    scopes to a domain the browser rejects on custom domains
-                    and preview environments. */}
-                <ShopifyAnalyticsCookies />
                 <ClarityAnalytics projectId={data.clarityProjectId} />
                 <PageLayout {...data}>{children}</PageLayout>
               </Analytics.Provider>

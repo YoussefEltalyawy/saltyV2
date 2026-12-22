@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router';
 import { useNonce } from '@shopify/hydrogen';
+import { watchMarketingConsent } from '~/lib/marketingConsent';
 
 type MetaPixelProps = {
   pixelId: string;
@@ -86,7 +87,6 @@ export function MetaPixel({ pixelId, nonce: propNonce }: MetaPixelProps) {
     if (!pixelId || typeof window === 'undefined') return;
 
     installMetaPixelStub();
-    loadFbevents(nonce);
 
     if (window.__metaPixelInitializedId !== pixelId) {
       // Opt out of automatic microdata scraping before init
@@ -94,6 +94,25 @@ export function MetaPixel({ pixelId, nonce: propNonce }: MetaPixelProps) {
       window.fbq?.('init', pixelId);
       window.__metaPixelInitializedId = pixelId;
     }
+
+    // Everything above is only queued. Load fbevents once marketing is allowed,
+    // so nothing is sent or stored for a visitor who has not agreed to it.
+    let revoked = false;
+    return watchMarketingConsent((allowed) => {
+      if (allowed === false) {
+        // Only matters when the visitor withdraws consent after it loaded.
+        if (window.fbq && window.__metaPixelFbeventsLoading) {
+          revoked = true;
+          window.fbq('consent', 'revoke');
+        }
+        return;
+      }
+      if (revoked) {
+        revoked = false;
+        window.fbq?.('consent', 'grant');
+      }
+      loadFbevents(nonce);
+    });
   }, [pixelId, nonce]);
 
   // Track SPA route navigations as PageView so standard events on internal

@@ -3,6 +3,8 @@ import { useFetcher } from 'react-router';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, CheckCircle } from 'lucide-react';
 import { safeLocalStorage } from '~/lib/utils';
+import { generateEventId } from '~/components/MetaPixel';
+import { trackEvent } from '~/lib/trackEvent';
 
 interface NewsletterPopupProps {
   isOpen: boolean;
@@ -46,6 +48,13 @@ export function NewsletterPopup({ isOpen, onClose, newsletterData }: NewsletterP
       return () => clearTimeout(timer);
     }
   }, [actionData?.success, onClose]);
+
+  // Separate from the effect above, which also reruns when `onClose` changes.
+  useEffect(() => {
+    if (actionData?.success) {
+      trackEvent('Lead', { content_name: 'Salty Club popup' }, generateEventId());
+    }
+  }, [actionData]);
 
   const handleClose = () => {
     // Store the current timestamp when user dismisses the popup

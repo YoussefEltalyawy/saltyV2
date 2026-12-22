@@ -96,7 +96,7 @@ app/
 - **Predictive Search**: Real-time product suggestions
 - **Dynamic Bundling**: Flexible product combination system
 - **Newsletter Integration**: Automated email capture with popups
-- **Meta Pixel Integration**: Advanced tracking and analytics
+- **Meta and TikTok Pixel Integration**: Advanced tracking and analytics
 
 ## 📊 Performance Metrics
 

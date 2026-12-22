@@ -1,6 +1,5 @@
 // Virtual entry point for the app
-import {storefrontRedirect} from '@shopify/hydrogen';
-import {createRequestHandler} from '@shopify/remix-oxygen';
+import {createRequestHandler, storefrontRedirect} from '@shopify/hydrogen';
 import {createAppLoadContext} from '~/lib/context';
 
 /**
@@ -20,8 +19,9 @@ export default {
       );
 
       /**
-       * Create a Remix request handler and pass
-       * Hydrogen's Storefront client to the loader context.
+       * Hydrogen's request handler (not the one from remix-oxygen) also
+       * proxies the Storefront API on this domain and forwards Shopify's
+       * visitor cookies. Shopify analytics needs both to recognize visitors.
        */
       const handleRequest = createRequestHandler({
         // eslint-disable-next-line import/no-unresolved
@@ -33,7 +33,8 @@ export default {
       const response = await handleRequest(request);
 
       if (appLoadContext.session.isPending) {
-        response.headers.set(
+        // Append: Shopify's visitor cookies are already on this response.
+        response.headers.append(
           'Set-Cookie',
           await appLoadContext.session.commit(),
         );

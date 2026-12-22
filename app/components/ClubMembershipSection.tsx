@@ -2,6 +2,8 @@ import {useEffect, useRef, useState} from 'react';
 import {Link, useFetcher} from 'react-router';
 import {CheckCircle} from 'lucide-react';
 import {safeLocalStorage} from '~/lib/utils';
+import {generateEventId} from '~/components/MetaPixel';
+import {trackEvent} from '~/lib/trackEvent';
 import {useHeaderColorSection} from '~/components/HeaderColorContext';
 import {
   CLUB_DEFAULTS,
@@ -44,6 +46,16 @@ export function ClubMembershipSection({
       safeLocalStorage.setItem('newsletterSubscribed', 'true');
     }
   }, [actionData?.success]);
+
+  useEffect(() => {
+    if (actionData?.success) {
+      trackEvent(
+        'Lead',
+        {content_name: 'Salty Club section'},
+        generateEventId(),
+      );
+    }
+  }, [actionData]);
 
   const title = club?.title || CLUB_DEFAULTS.title;
   const subtitle = club?.subtitle || CLUB_DEFAULTS.subtitle;

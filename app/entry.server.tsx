@@ -20,7 +20,7 @@ export default async function handleRequest(
         normalizeCheckoutDomain(context.env.PUBLIC_STORE_DOMAIN),
       storeDomain: context.env.PUBLIC_STORE_DOMAIN,
     },
-    // Extend defaults to allow Meta Pixel assets and other required domains
+    // Extend defaults to allow Meta and TikTok pixel assets and other required domains
     scriptSrc: [
       "'self'",
       'https://cdn.shopify.com',
@@ -32,6 +32,7 @@ export default async function handleRequest(
       'https://*.facebook.com',
       'https://www.clarity.ms',
       'https://*.clarity.ms',
+      'https://analytics.tiktok.com',
       'http://localhost:*',
     ],
     imgSrc: [
@@ -65,6 +66,8 @@ export default async function handleRequest(
       'https://www.facebook.com',
       'https://*.facebook.com',
       'https://*.fbcdn.net',
+      'https://analytics.tiktok.com',
+      'https://analytics-ipv6.tiktokw.us',
       'https://*.run.app',
       'https://*.on.aws',
       'https://*.clarity.ms',

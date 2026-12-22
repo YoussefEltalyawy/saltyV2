@@ -4,7 +4,8 @@ import {
 } from '@shopify/remix-oxygen';
 import { useLoaderData, type MetaFunction } from 'react-router';
 import { useEffect } from 'react';
-import { trackPixelEvent, generateEventId } from '~/components/MetaPixel';
+import { generateEventId } from '~/components/MetaPixel';
+import { trackEvent } from '~/lib/trackEvent';
 import { getPaginationVariables, Analytics } from '@shopify/hydrogen';
 import { SearchForm } from '~/components/SearchForm';
 import { SearchResults } from '~/components/SearchResults';
@@ -39,16 +40,17 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
  */
 export default function SearchPage() {
   const { type, term, result, error } = useLoaderData<typeof loader>();
-  if (type === 'predictive') return null;
   useEffect(() => {
-    if (term) {
-      trackPixelEvent(
+    if (term && type !== 'predictive') {
+      trackEvent(
         'Search',
         { search_string: term },
         generateEventId(),
       );
     }
-  }, [term]);
+  }, [term, type]);
+
+  if (type === 'predictive') return null;
 
   return (
     <div className="search">
@@ -82,7 +84,11 @@ export default function SearchPage() {
           )}
         </SearchResults>
       )}
-      <Analytics.SearchView data={{ searchTerm: term, searchResults: result }} />
+      {term ? (
+        <Analytics.SearchView
+          data={{ searchTerm: term, searchResults: result }}
+        />
+      ) : null}
     </div>
   );
 }

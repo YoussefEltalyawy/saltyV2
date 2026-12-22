@@ -9,7 +9,8 @@ import {
 } from '@shopify/remix-oxygen';
 import { CartMain } from '~/components/CartMain';
 import { Analytics } from '@shopify/hydrogen';
-import { toMetaContentId } from '~/lib/meta';
+import { describeAddedLines, type AddedToCart } from '~/lib/addedToCart';
+import { getShopperData, reportMetaCapiEvent } from '~/lib/metaCapi.server';
 import {
   getBundleDefinitions,
 } from '~/lib/bundleConfig';
@@ -101,38 +102,12 @@ export async function action({ request, context }: ActionFunctionArgs) {
 
   let status = 200;
   let result: CartQueryDataReturn;
+  let addedToCart: AddedToCart | undefined;
 
   switch (action) {
     case CartForm.ACTIONS.LinesAdd: {
       result = await cart.addLines(inputs.lines);
-      try {
-        const lines = Array.isArray(inputs.lines) ? inputs.lines : [];
-        const first = lines?.[0];
-        const merchandiseId = first?.merchandiseId as string | undefined;
-        const mappedId = toMetaContentId(merchandiseId);
-        const quantity = Number(first?.quantity || 1);
-        const price = Number(first?.selectedVariant?.price?.amount || 0);
-        const currency = first?.selectedVariant?.price?.currencyCode || 'USD';
-        const event_id = event_id_from_client || crypto.randomUUID?.() || String(Date.now());
-        const origin = new URL(request.url).origin;
-        context.waitUntil?.(
-          fetch(`${origin}/api.meta-capi`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              event_name: 'AddToCart',
-              event_id,
-              custom_data: {
-                content_type: 'product',
-                content_ids: mappedId ? [mappedId] : undefined,
-                contents: mappedId ? [{ id: mappedId, quantity, item_price: price }] : undefined,
-                value: price * quantity,
-                currency,
-              },
-            }),
-          }).catch(() => { }),
-        );
-      } catch { }
+      const wasAdded = !result.errors?.length && !result.userErrors?.length;
       // Apply any code the form asked for, and sync the codes the cart's
       // current contents qualify for (bundles) in one write.
       const requestedCodes: string[] = [
@@ -145,6 +120,24 @@ export async function action({ request, context }: ActionFunctionArgs) {
         result,
         requestedCodes,
       );
+
+      if (wasAdded) {
+        // Read after the discounts, so bundles report what they really cost.
+        addedToCart = describeAddedLines(result?.cart, inputs.lines);
+      }
+      // The browser only sends an event id when marketing is allowed. It uses
+      // the same id for its own event, so Meta counts the pair once.
+      if (addedToCart && event_id_from_client) {
+        context.waitUntil?.(
+          reportMetaCapiEvent(context.env, {
+            event_name: 'AddToCart',
+            event_id: event_id_from_client,
+            event_source_url: request.headers.get('referer') || request.url,
+            user_data: getShopperData(request),
+            custom_data: addedToCart,
+          }),
+        );
+      }
       break;
     }
     case CartForm.ACTIONS.LinesUpdate:
@@ -223,6 +216,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
       warnings,
       analytics: {
         cartId,
+        addedToCart,
       },
     },
     { status, headers },

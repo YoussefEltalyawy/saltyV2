@@ -21,6 +21,12 @@ declare global {
   interface Env extends HydrogenEnv {
     // declare additional Env parameter use in the fetch handler and Remix loader context here
     PUBLIC_CLARITY_PROJECT_ID?: string;
+    PUBLIC_TIKTOK_PIXEL_ID?: string;
+    PUBLIC_META_PIXEL_ID?: string;
+    META_PIXEL_ID?: string;
+    META_CAPI_ACCESS_TOKEN?: string;
+    META_CAPI_TEST_EVENT_CODE?: string;
+    META_GRAPH_VERSION?: string;
   }
 }
 

@@ -10,7 +10,6 @@ import { useAside } from '~/components/Aside';
 import { useHeaderAnimation } from '~/components/HeaderAnimationContext';
 import { useHeaderColor } from './HeaderColorContext';
 import { Menu, User, Search, ShoppingCart, ChevronRight } from 'lucide-react';
-import { trackPixelEvent, generateEventId } from '~/components/MetaPixel';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 
@@ -59,6 +58,18 @@ export function Header({
   })();
   const { shop, menu } = header;
 
+
+  const { publish, shop: analyticsShop, cart: analyticsCart, prevCart } = useAnalytics();
+
+  function openCart() {
+    open('cart');
+    publish('cart_viewed', {
+      cart: analyticsCart,
+      prevCart,
+      shop: analyticsShop,
+      url: window.location.href,
+    } as CartViewPayload);
+  }
 
   // GSAP animation for header elements
   useGSAP(() => {
@@ -127,7 +138,7 @@ export function Header({
         <button className="icon-btn" aria-label="Search" onClick={() => open('search')}>
           <Search size={24} stroke="currentColor" />
         </button>
-        <button className="icon-btn" aria-label="Cart" onClick={() => open('cart')}>
+        <button className="icon-btn" aria-label="Cart" onClick={openCart}>
           <ShoppingCart size={24} stroke="currentColor" />
         </button>
       </div>

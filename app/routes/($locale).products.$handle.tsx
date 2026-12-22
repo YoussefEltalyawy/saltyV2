@@ -13,7 +13,8 @@ import { ProductForm } from '~/components/ProductForm';
 import { flattenConnection } from '@shopify/hydrogen';
 import { redirectIfHandleIsLocalized } from '~/lib/redirect';
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { trackPixelEvent, generateEventId } from '~/components/MetaPixel';
+import { generateEventId } from '~/components/MetaPixel';
+import { trackEvent } from '~/lib/trackEvent';
 import { toMetaContentId } from '~/lib/meta';
 import { useSelectedOptionInUrlParamQuiet } from '~/lib/useSelectedOptionInUrlParam';
 import type {
@@ -195,30 +196,24 @@ export default function Product() {
 
   const { title, descriptionHtml } = product;
 
-  const lastViewContentKey = useRef<string | null>(null);
+  // One ViewContent per product. Switching size or color is not another view.
+  const viewedProductId = useRef<string | null>(null);
 
   useEffect(() => {
     const variantId = selectedVariant?.id;
-    if (!product?.id || !variantId) return;
-    const viewContentKey = `${product.id}:${variantId}`;
-    if (lastViewContentKey.current === viewContentKey) return;
-    lastViewContentKey.current = viewContentKey;
-    const priceAmount = Number(selectedVariant?.price?.amount || 0);
-    const currency = selectedVariant?.price?.currencyCode || 'USD';
-    const eventId = generateEventId();
-    const mappedId = toMetaContentId(variantId);
-    trackPixelEvent(
+    if (!variantId || viewedProductId.current === product.id) return;
+    viewedProductId.current = product.id;
+    trackEvent(
       'ViewContent',
       {
         content_type: 'product',
-        content_ids: mappedId ? [mappedId] : undefined,
-        value: priceAmount,
-        currency,
+        content_ids: [toMetaContentId(variantId)],
+        value: Number(selectedVariant.price.amount),
+        currency: selectedVariant.price.currencyCode,
       },
-      eventId,
+      generateEventId(),
     );
-  }, [product?.id, selectedVariant?.id]);
-
+  }, [product.id, selectedVariant]);
 
   // Get product collections data returned by the loader
   const { productCollections } = useLoaderData<typeof loader>();

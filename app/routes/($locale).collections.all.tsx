@@ -1,6 +1,5 @@
 import { type LoaderFunctionArgs } from '@shopify/remix-oxygen';
 import { useLoaderData, type MetaFunction } from 'react-router';
-import { Analytics } from '@shopify/hydrogen';
 import { ProductCard } from '~/components/ProductCard';
 import type { ProductItemFullFragment } from 'storefrontapi.generated';
 
@@ -29,7 +28,6 @@ export default function Collection() {
           <ProductCard key={product.id} product={product} />
         ))}
       </div>
-      <Analytics.CollectionView data={{ collection: { id: 'all-products', handle: 'all' } }} />
     </div>
   );
 }

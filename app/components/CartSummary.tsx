@@ -4,7 +4,8 @@ import { CartForm, Money, type OptimisticCart } from '@shopify/hydrogen';
 import { useRef } from 'react';
 import { FetcherWithComponents } from 'react-router';
 import { useAnalytics } from '@shopify/hydrogen';
-import { trackPixelEvent, generateEventId } from '~/components/MetaPixel';
+import { generateEventId } from '~/components/MetaPixel';
+import { trackTikTokEvent } from '~/components/TikTokPixel';
 import { toMetaContentId } from '~/lib/meta';
 
 type CartSummaryProps = {
@@ -37,8 +38,7 @@ export function CartSummary({ cart, layout }: CartSummaryProps) {
           publish('custom_checkout_started', { cart });
           
           // Safely get cart lines with proper validation
-          const cartLines = cart?.lines;
-          const lines = Array.isArray(cartLines) ? cartLines : [];
+          const lines = cart?.lines?.nodes ?? [];
           
           const ids = lines
             .map((l: any) => toMetaContentId(l?.merchandise?.id))
@@ -55,11 +55,11 @@ export function CartSummary({ cart, layout }: CartSummaryProps) {
             )
             .filter(Boolean) as Array<{ id: string; quantity: number; item_price: number }>;
           const value = Number(cart.cost?.subtotalAmount?.amount || 0);
-          const currency = cart.cost?.subtotalAmount?.currencyCode || 'USD';
+          const currency = cart.cost?.subtotalAmount?.currencyCode;
           const eventId = generateEventId();
           
-          // Track the pixel event first
-          trackPixelEvent(
+          // TikTok only: Shopify's checkout reports this to Meta itself.
+          trackTikTokEvent(
             'InitiateCheckout',
             {
               content_type: 'product',
@@ -92,68 +92,6 @@ export function CartSummary({ cart, layout }: CartSummaryProps) {
     </div>
   );
 }
-function CartCheckoutActions({ checkoutUrl, cart }: { checkoutUrl?: string; cart?: any }) {
-  if (!checkoutUrl) return null;
-
-  return (
-    <div>
-      <button
-        type="button"
-        onClick={async () => {
-          if (cart) {
-            const lines = (cart.lines as any[]) || [];
-            const ids = lines
-              .map((l: any) => toMetaContentId(l?.merchandise?.id))
-              .filter(Boolean) as string[];
-            const contents = lines
-              .map((l: any) =>
-                l?.merchandise?.id
-                  ? {
-                    id: toMetaContentId(l.merchandise.id) as string,
-                    quantity: Number(l.quantity || 1),
-                    item_price: Number(l?.merchandise?.price?.amount || 0),
-                  }
-                  : null,
-              )
-              .filter(Boolean) as Array<{ id: string; quantity: number; item_price: number }>;
-            const value = Number(cart.cost?.subtotalAmount?.amount || 0);
-            const currency = cart.cost?.subtotalAmount?.currencyCode || 'USD';
-            const eventId = generateEventId();
-            
-            // Track the pixel event first
-            trackPixelEvent(
-              'InitiateCheckout',
-              {
-                content_type: 'product',
-                content_ids: ids,
-                contents,
-                value,
-                currency,
-                num_items: contents.reduce(
-                  (sum, c) => sum + (c.quantity || 0),
-                  0,
-                ),
-              },
-              eventId,
-            );
-            
-            // Small delay to ensure pixel event is sent before navigation
-            await new Promise(resolve => setTimeout(resolve, 100));
-            
-            // Navigate to checkout
-            if (checkoutUrl) {
-              window.location.href = checkoutUrl;
-            }
-          }
-        }}
-      >
-        <p>Continue to Checkout &rarr;</p>
-      </button>
-      <br />
-    </div>
-  );
-}
-
 function CartDiscounts({
   discountCodes,
 }: {

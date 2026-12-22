@@ -58,26 +58,6 @@ export async function loader({ request, context, params }: LoaderFunctionArgs) {
 
   // redirect to checkout
   if (cartResult.checkoutUrl) {
-    try {
-      const origin = new URL(request.url).origin;
-      const event_id = crypto.randomUUID?.() || String(Date.now());
-      const ids = linesMap.map((l) => l.merchandiseId);
-      context.waitUntil?.(
-        fetch(`${origin}/api.meta-capi`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            event_name: 'InitiateCheckout',
-            event_id,
-            custom_data: {
-              content_type: 'product',
-              content_ids: ids,
-              contents: ids.map((id, idx) => ({ id, quantity: linesMap[idx].quantity })),
-            },
-          }),
-        }).catch(() => { }),
-      );
-    } catch { }
     return redirect(cartResult.checkoutUrl, { headers });
   } else {
     throw new Error('No checkout URL found');
